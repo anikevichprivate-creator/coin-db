@@ -1,0 +1,434 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// 1. СПРАВОЧНИКИ (ENUMS)
+// ==========================================
+
+enum ItemCategory {
+  COMMEMORATIVE_UA // Памятные монеты Украины (НБУ)
+  INVESTMENT       // Инвестиционные монеты (Bullion)
+  WORLD_COINS      // Монеты мира
+  MEDALS_TOKENS    // Медали и жетоны
+  GRADED_SLABS     // Слабированные монеты (NGC / PCGS)
+  ACCESSORIES      // Аксессуары
+}
+
+enum ItemSubcategory {
+  // Памятные монеты Украины (НБУ)
+  UA_NICKEL_SILVER   // Нейзильбер и биметалл
+  UA_SILVER          // Серебряные монеты
+  UA_GOLD_PLATINUM   // Золотые и платиновые монеты
+  UA_SOUVENIR_SETS   // Сувенирная продукция (ролики, наборы)
+
+  // Инвестиционные монеты (Bullion)
+  BULLION_UA         // Украина («Архистратиг Михаил»)
+  BULLION_WORLD      // Мировые инвестиционные монеты
+
+  // Монеты мира
+  WORLD_MODERN       // Современные юбилейные выпуски
+  WORLD_HISTORICAL   // Исторические монеты (до 1945 г., античность)
+
+  // Медали и жетоны
+  MEDALS_NBU         // Памятные медали НБУ и монетных дворов
+  TOKENS_BADGES      // Ведомственные, сувенирные и частные жетоны
+
+  // Слабированные монеты
+  SLAB_NGC           // Сертификация NGC
+  SLAB_PCGS          // Сертификация PCGS
+
+  // Аксессуары
+  ACC_ALBUMS_CAPS    // Альбомы, капсулы, холдеры
+  ACC_EQUIPMENT      // Весы, лупы, чистящие средства
+}
+
+enum MetalType {
+  GOLD          // Золото
+  SILVER        // Серебро
+  PLATINUM      // Платина
+  PALLADIUM     // Палладий
+  NICKEL_SILVER // Нейзильбер
+  BIMETAL       // Биметалл
+  COPPER_NICKEL // Медно-никелевый сплав
+  ZINC_ALLOY    // Сплав на основе цинка
+  BRONZE_COPPER // Бронза / Медь
+  OTHER         // Другое (для альбомов, капсул и т.д.)
+}
+
+enum CoinQuality {
+  PROOF         // Пруф / Полированный чекан (в т.ч. для царских монет)
+  REVERSE_PROOF // Реверс-пруф
+  PROOF_LIKE    // Пруф-лайк
+  SPECIAL_UNC   // Специальный анциркулейтед (стандарт НБУ)
+  UNC           // Анциркулейтед (коллекционный выпуск)
+  BU            // Бриллиант анциркулейтед
+  CIRCULATION   // Обычный чекан для обращения (царские, советские, исторические монеты)
+  ANTIQUED      // Антик-финиш
+  OTHER         // Другое (жетоны, медали, аксессуары)
+}
+
+enum CoinGrade {
+  PROOF          // Пруф (идеальный зеркальный чекан в капсуле, без прикосновений)
+  IMPAIRED_PROOF // Пруф со следами обращения (потертости/микроцарапины на зеркальном поле)
+  BU             // Бриллиант анциркулейтед (идеальная, со штемпельным блеском)
+  UNC            // Анциркулейтед (банковское состояние, без следов обращения)
+  AU             // About Uncirculated (почти без обращения, легчайшие следы)
+  XF             // Extremely Fine (отличная сохранность)
+  VF             // Very Fine (очень хорошая сохранность)
+  F              // Fine (хорошая сохранность)
+  VG             // Very Good (удовлетворительная)
+  G              // Good (слабая)
+  DAMAGED        // С дефектами (забоины, коррозия, грубая чистка)
+}
+
+enum CoinEdge {
+  SMOOTH            // Гладкий
+  REEDED            // Рифленый / Рубчатый
+  LETTERED          // С надписью
+  SEGMENTED_REEDING // Секторальное рифление
+  ORNAMENTED        // Узорчатый / Орнамент
+  OTHER             // Нестандартный / Фигурный
+}
+
+enum DataSource {
+  MANUAL  // Добавлено администратором вручную
+  NBU     // Спарсено с каталога НБУ
+  NUMISTA // Загружено по API из Numista
+  IMPORT  // Массовая загрузка из Excel / CSV
+}
+
+enum UserRole {
+  ADMIN          // Администратор биржи (владельцы)
+  SHOP_SELLER    // Системный аккаунт магазина (Этап 1)
+  PRO_DEALER     // Верифицированный крупный дилер (комиссия 2% + подписка на Этапе 2). При продаже бирже комиссий не платит
+  PRIVATE_SELLER // Обычный частный продавец (комиссия 3,5% на Этапе 2). При продаже бирже ничего не платит
+  BUYER          // Покупатель (по умолчанию)
+}
+
+enum KycStatus {
+  UNVERIFIED // Не проверен
+  PENDING    // Документы на проверке у админа
+  VERIFIED   // Верифицирован (Дія / BankID / паспорт)
+  REJECTED   // Отклонено
+}
+
+enum PaymentCurrency {
+  UAH
+  USD
+  EUR
+  USDT
+}
+
+enum DeliveryTerm {
+  SAME_DAY // В день заказа
+  DAYS_1_2 // 1–2 рабочих дня
+  DAYS_3_5 // 3–5 рабочих дней
+  DAYS_7   // До 7 дней
+}
+
+enum OfferStatus {
+  PENDING_MODERATION // На модерации (статус по умолчанию при создании лота)
+  ACTIVE             // Одобрен и в продаже на витрине
+  RESERVED           // Забронирован (оформляется заказ)
+  SOLD               // Продан
+  HIDDEN             // Скрыт продавцом
+  REJECTED           // Отклонен модератором
+}
+
+enum PaymentMethod {
+  ESCROW_CARD // Безопасная онлайн-оплата картой с холдом
+  COD_NOVAPAY // Наложенный платеж Новой Почты
+  CRYPTO_USDT // Оплата в USDT
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT // Ожидает оплаты
+  PAID_HOLD       // Деньги заморожены на эскроу
+  SHIPPED         // Отправлен
+  DELIVERED       // Прибыл в отделение
+  COMPLETED       // Покупатель забрал посылку, деньги ушли продавцу
+  DISPUTED        // Открыт спор / проверка подлинности
+  CANCELLED       // Отменен
+  REFUNDED        // Деньги возвращены покупателю
+}
+
+enum TransactionType {
+  BALANCE_TOPUP     // Пополнение баланса предоплаты услуг
+  BONUS_DEPOSIT     // Начисление бонусов или кэшбэка от биржи
+  PRO_SUBSCRIPTION  // Оплата PRO-подписки дилером
+  PROMOTION_FEE     // Оплата поднятия/продвижения лота в поиске
+  ESCROW_HOLD       // Заморозка средств покупателя в сделке (информационно)
+  ESCROW_RELEASE    // Разморозка и выплата продавцу после получения посылки
+  ESCROW_REFUND     // Возврат замороженных средств покупателю при отмене/споре
+  COMMISSION_FEE    // Удержание комиссии платформы
+  MANUAL_ADJUSTMENT // Ручная корректировка баланса администратором
+}
+
+enum BidStatus {
+  ACTIVE     // Заявка активна в стакане и ждет продавца (действует 24 часа)
+  NOT_ACTIVE // Заявка на паузе / не активна
+  FULFILLED  // Исполнена (кто-то продал монету по этой заявке)
+  CANCELLED  // Отменена покупателем
+  EXPIRED    // Истек срок действия заявки (прошло 24 часа)
+}
+
+enum PreciousMetal {
+  GOLD      // Золото (XAU)
+  SILVER    // Серебро (XAG)
+  PLATINUM  // Платина (XPT)
+  PALLADIUM // Палладий (XPD)
+}
+
+// Эталонная карточка монеты/медали (справочник без цен и остатков)
+model CatalogItem {
+  id              String           @id @default(uuid())
+
+  // Локализация (UA и EN)
+  titleUa         String
+  titleEn         String?
+  descriptionUa   String?          @db.Text
+  descriptionEn   String?          @db.Text
+
+  // Классификация и фильтры
+  category        ItemCategory
+  subcategory     ItemSubcategory?
+  seriesUa        String?
+  seriesEn        String?
+  country         String           @default("Україна")
+  year            Int?
+  nominal         String?
+  currency        String?
+
+  // Физические характеристики (для фильтров и формулы расчета золота)
+  metal           MetalType?       // Металл монеты/жетона для строгого фильтра
+  materialUa      String?          // Обработает парсер - серебро + локальная позолота, или никель + тамподрук
+  materialEn      String?
+  fineness        String?          // Проба ("999.9", "925", "900")
+  weightGrams     Decimal?         @db.Decimal(12, 2) // Масса в граммах
+  pureWeightGrams Decimal?         @db.Decimal(12, 2) // Масса чистого металла в монете в граммах
+  weightOz        String?          // Вес в унциях дробью ("1/24", "1/10", "1/4", "1")
+  diameterMm      String?          // Диаметр или размеры в мм ("35.0", "30.0 x 45.0")
+  mintQuality     CoinQuality?     // Качество монеты при чеканке
+  mintage         String?          // Тираж ("35 000", "35 000 / 20 000", "не обмежений")
+  catalogNumber   String?          // Каталожный номер
+  edge            CoinEdge?        // Гурт монеты
+
+  // Медиа и источник
+  images          String[]
+  source          DataSource       @default(MANUAL)
+
+  // Виртуальные связи
+  offers          Offer[]
+  priceHistory    PriceHistory[]
+  bids            Bid[]
+
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+// Пользователь платформы
+model User {
+userId                   String    @id @default(uuid())
+userName                 String?   // Имя пользователя, видно только админам
+userSurname              String?   // Фамилия пользователя - видна только админам
+userNickname             String?   @unique // Уникальный никнейм пользователя
+userEmail                String    @unique // Уникальный имейл
+userPhoneNumber          String?   @unique // Уникальный номер телефона
+avatarUrl                String?   // Аватарка для Про-дилеров и магазинов
+payoutDetails            String?   // Реквизиты продавца - IBAN/карта для выплат
+payoutCrypto             String?   // В случае, если оплата в USDT
+passwordHash             String?   // Хэш пароля (открытый пароль никогда не храним)
+role                     UserRole  @default(BUYER) // Роль пользователя, по умолчанию - Покупатель
+isTwoFactorEnabled       Boolean   @default(false) // Включена ли двухфакторная идентификация
+twoFactorSecret          String?   // Секретный ключ для Google Authenticator
+kycDocumentUrl           String?   // Закрытый документ/фото с Дії (доступно строго для роли ADMIN)
+status                   KycStatus @default(UNVERIFIED) // Статус проверки документов через Дию/Банк Айди
+rating                   Decimal   @default(5.00) @db.Decimal(3, 2) // Рейтинг, по дефолту 5.00
+reviewsCount             Int       @default(0) // Количество отзывов
+balance                  Decimal   @default(0.00) @db.Decimal(12, 2) // Баланс кошелька (бонусы, кэшбэк, оплата PRO-подписки и рекламы)
+frozenBalance            Decimal   @default(0.00) @db.Decimal(12, 2) // Замороженные в сделках средства (эскроу)
+
+defaultDeliveryCity      String?   // Город Новой Почты по умолчанию для покупки в 1 клик
+
+defaultDeliveryWarehouse String?   // Номер отделения по умолчанию
+isBlocked                Boolean   @default(false) // Статус блокировки аккаунта
+proExpiresAt             DateTime? // Дата окончания подписки для ПРО-пользователей
+
+// Виртуальные связи
+offers                   Offer[]              // Все лоты, которые выставил пользователь
+purchases                Order[]              @relation("BuyerOrders") // Заказы, где пользователь - покупатель
+sales                    Order[]              @relation("SellerOrders") // Заказы, где пользователь - продавец
+transactions             WalletTransaction[]  // История денежных операций
+favoriteOffers           FavoriteOffer[]      // Лайкнутые пользователем лоты
+subscriptions            SellerSubscription[] @relation("Subscriber") // На кого подписан текущий пользователь
+subscribers              SellerSubscription[] @relation("TargetSeller") // Кто подписан на текущего пользователя
+writtenReviews           Review[]             @relation("WrittenReviews") // Оставленные отзывы
+receivedReviews          Review[]             @relation("ReceivedReviews") // Полученные отзывы
+bids                     Bid[]                // Встречные заявки на покупку (Bid)
+
+createdAt                DateTime  @default(now())
+updatedAt                DateTime  @updatedAt
+}
+// Конкретный лот продавца
+model Offer {
+  offerId              String          @id @default(uuid())
+  // Обязательная привязка к карточке каталога и к продавцу
+  catalogItemId        String
+  catalogItem          CatalogItem     @relation(fields: [catalogItemId], references: [id])
+  sellerId             String
+  seller               User            @relation(fields: [sellerId], references: [userId])
+  title                String?         // Доп. название от продавца для удобства поиска
+  images               String[]        // Фото монеты - обязательны
+  price                Decimal         @default(0.00) @db.Decimal(12, 2) // Актуальная цена в витрине
+  currency             PaymentCurrency @default(UAH) // Валюта, в которой указана цена
+  isMetalLinked        Boolean         @default(false) // Авторасчет цены по курсу драгметалла
+  isUsdLinked          Boolean         @default(false) // Автопересчет цены в гривну по актуальному курсу доллара
+  usdPrice             Decimal?        @db.Decimal(12, 2) // Базовая цена в долларах США (если включена привязка к USD)
+  premiumPercent       Decimal?        @db.Decimal(6, 2) // Коллекционная составляющая в % сверх стоимости металла
+  quantity             Int             @default(1) // Количество монет в наличии
+  grade                CoinGrade       // Состояние монеты Продавца по шкале Шелдона
+  description          String?         @db.Text // Состояние футляра, капсулы - в интересах Покупателя
+  slabNumber           String?         // Номер сертификата слаба (NGC / PCGS)
+  slabGrade            String?         // Оценка слаба ("MS-70", "PF-69 UC")
+  deliveryTime         DeliveryTerm    @default(DAYS_1_2) // Срок, в который Продавец обязуется отправить монеты
+  deliveryAtSellerCost Boolean         @default(false) // Доставка за счет продавца
+  itemPlace            String?         // Местонахождение лота
+  status               OfferStatus     @default(PENDING_MODERATION)
+  views                Int             @default(0) // Просмотры - по умолчанию 0
+  // Виртуальные связи
+  orders               Order[]
+  favoritedBy          FavoriteOffer[]
+
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+}
+// Таблица-связка для лайков (избранного)
+model FavoriteOffer {
+  id        String   @id @default(uuid())
+
+  userId    String
+  user      User     @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  offerId   String
+  offer     Offer    @relation(fields: [offerId], references: [offerId], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  @@unique([userId, offerId])
+}
+// Таблица-связка для подписок на продавцов
+model SellerSubscription {
+  id            String   @id @default(uuid())
+
+  subscriberId  String
+  subscriber    User     @relation("Subscriber", fields: [subscriberId], references: [userId], onDelete: Cascade)
+  sellerId      String
+  seller        User     @relation("TargetSeller", fields: [sellerId], references: [userId], onDelete: Cascade)
+  notifyEnabled Boolean  @default(false) // Уведомления о новых лотах (по умолчанию отключены)
+
+  createdAt     DateTime @default(now())
+  @@unique([subscriberId, sellerId])
+}
+// Заказ / Сделка
+model Order {
+  orderId           String          @id @default(uuid()) // Айди заказа
+
+  orderNumber       Int             @default(autoincrement()) @unique // Красивый номер заказа (1001, 1002...)
+  offerId           String          // Айди предложения на бирже, которое было куплено
+  offer             Offer           @relation(fields: [offerId], references: [offerId])
+  buyerId           String          // Айди Покупателя
+  buyer             User            @relation("BuyerOrders", fields: [buyerId], references: [userId])
+  sellerId          String          // Айди Продавца
+  seller            User            @relation("SellerOrders", fields: [sellerId], references: [userId])
+
+  quantity          Int             @default(1) // Количество монет в одном заказе
+  itemsSubtotal     Decimal         @db.Decimal(12, 2) // Чистая стоимость монет (цена лота * количество)
+  buyerFee          Decimal         @default(0.00) @db.Decimal(12, 2) // Сервисный сбор с покупателя
+  expertCheckFee    Decimal         @default(0.00) @db.Decimal(12, 2) // Стоимость проверки подлинности экспертом
+  totalAmount       Decimal         @db.Decimal(12, 2) // Итого к оплате покупателем
+  currency          PaymentCurrency @default(UAH) // Валюта оплаты по умолчанию гривна
+  sellerFee         Decimal         @default(0.00) @db.Decimal(12, 2) // Комиссия с продавца (0%, 2% или 3.5%)
+  sellerPayout      Decimal         @db.Decimal(12, 2) // Чистая сумма к выплате Продавцу
+  paymentMethod     PaymentMethod   @default(ESCROW_CARD) // Способ оплаты - по умолчанию Эскроу
+  status            OrderStatus     @default(PENDING_PAYMENT) // Статус заказа
+  deliveryCity      String?         // Город получателя
+  deliveryWarehouse String?         // Отделение получателя
+  trackingNumber    String?         // Номер ТТН, появляется при отправке (SHIPPED)
+  needExpertCheck   Boolean         @default(false) // Нужна ли экспертная проверка биржи
+  // Виртуальные связи
+  transactions      WalletTransaction[]
+  reviews           Review[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+}
+// Журнал финансовых операций (Ledger)
+model WalletTransaction {
+  id          String          @id @default(uuid())
+  userId      String
+  user        User            @relation(fields: [userId], references: [userId])
+  orderId     String?
+  order       Order?          @relation(fields: [orderId], references: [orderId])
+  type        TransactionType // Тип финансовой операции
+  amount      Decimal         @db.Decimal(12, 2) // Сумма операции (+ приход, - расход)
+  currency    PaymentCurrency @default(UAH)
+  description String?         // Понятное описание для выписки
+  createdAt   DateTime        @default(now())
+}
+// История рыночных цен для графиков
+model PriceHistory {
+  id            String          @id @default(uuid())
+  catalogItemId String
+  catalogItem   CatalogItem     @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+  price         Decimal         @db.Decimal(12, 2) // Реальная цена закрытой сделки
+  currency      PaymentCurrency @default(UAH)
+  grade         CoinGrade       // Сохранность проданной монеты
+  slabGrade     String?         // Грейд слаба (если применимо)
+  source        DataSource      @default(MANUAL)
+  soldAt        DateTime        @default(now())
+}
+// Отзывы по итогам сделки
+model Review {
+  id        String   @id @default(uuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [orderId], onDelete: Cascade)
+  authorId  String
+  author    User     @relation("WrittenReviews", fields: [authorId], references: [userId])
+  targetId  String
+  target    User     @relation("ReceivedReviews", fields: [targetId], references: [userId])
+  rating    Int      // Оценка от 1 до 5
+  comment   String?  @db.Text
+  createdAt DateTime @default(now())
+  @@unique([orderId, authorId])
+}
+// Встречные заявки покупателей в «Стакане» биржи (действуют 24 часа)
+model Bid {
+  id            String          @id @default(uuid())
+  catalogItemId String
+  catalogItem   CatalogItem     @relation(fields: [catalogItemId], references: [id], onDelete: Cascade)
+  buyerId       String
+  buyer         User            @relation(fields: [buyerId], references: [userId], onDelete: Cascade)
+  price         Decimal         @db.Decimal(12, 2) // Цена, которую готов заплатить покупатель
+  currency      PaymentCurrency @default(UAH)
+  quantity      Int             @default(1)
+  desiredGrade  CoinGrade       // Минимально приемлемый сохран
+  slabOnly      Boolean         @default(false) // Только в слабе (NGC/PCGS)
+  status        BidStatus       @default(ACTIVE)
+  expiresAt     DateTime        // Время истечения заявки (createdAt + 24 часа)
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+// Ежедневные курсы драгметаллов НБУ
+model MetalRate {
+  id           String        @id @default(uuid())
+  metal        PreciousMetal
+  pricePerGram Decimal       @db.Decimal(12, 4) // Цена в гривнах за 1 грамм
+  pricePerOz   Decimal       @db.Decimal(12, 2) // Цена в гривнах за 1 тройскую унцию
+  rateDate     DateTime      // Дата курса НБУ
+
+  createdAt    DateTime      @default(now())
+  @@unique([metal, rateDate])
+}
